@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { EMAIL_FORMAT_MESSAGE, isValidEmail } from '../utils/validation';
 import {
   Alert, AppBar, Box, Button, Card, CardContent, Container, CssBaseline,
