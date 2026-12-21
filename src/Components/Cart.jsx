@@ -118,7 +118,7 @@ export default function Cart() {
                   <Box sx={{ height: 1, bgcolor: '#d9e2da' }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}><Typography sx={{ color: '#493728', fontWeight: 900 }}>Estimated total</Typography><Typography sx={{ color: '#493728', fontWeight: 900 }}>{money(subtotal)}</Typography></Box>
                 </Stack>
-                <Button fullWidth disabled sx={{ mt: 2.5, py: 1.2, fontWeight: 900, textTransform: 'none' }}>Checkout unavailable</Button>
+                <Button fullWidth onClick={() => setNotice('Checkout is a demo step. No order or payment was submitted.')} sx={{ mt: 2.5, py: 1.2, bgcolor: '#72533b', color: '#fffaf2', fontWeight: 900, textTransform: 'none', '&:hover': { bgcolor: '#59412f' } }}>Continue to checkout</Button>
                 <Typography sx={{ mt: 1.5, color: '#766b5d', fontSize: 12, lineHeight: 1.65 }}>This is a front-end cart demo. It does not place orders or process payments.</Typography>
                 {notice && <Typography role="status" sx={{ mt: 1.25, color: '#3f5140', fontSize: 13, fontWeight: 800 }}>{notice}</Typography>}
               </Box>
@@ -166,12 +166,12 @@ function SiteFooter() {
     { title: 'My Account', links: [['Login', '/login'], ['Sign Up', '/signup'], ['Forgot Password', '/forgot-password'], ['My Cart', '/cart']] },
   ];
   return (
-    <Box component="footer" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 3, px: { xs: 2.5, md: 5 }, py: 5, bgcolor: '#514638', color: '#fffaf2' }}>
-      {groups.map((group) => <Box component="section" key={group.title} sx={{ flex: '1 1 180px' }}>
+    <Box component="footer" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))' }, alignItems: 'start', gap: { xs: 2.5, sm: 3 }, px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3.5, md: 5 }, bgcolor: '#514638', color: '#fffaf2' }}>
+      {groups.map((group) => <Box component="section" key={group.title} sx={{ minWidth: 0, '&:last-of-type': { gridColumn: { xs: '1 / -1', sm: 'auto' } } }}>
         <Typography component="h2" sx={{ mb: 1.5, color: '#fffaf2', fontSize: 18, fontWeight: 900 }}>{group.title}</Typography>
         <Stack spacing={0.75}>{group.links.map(([label, href]) => <Link key={href} href={href} sx={{ color: '#fffaf2', '&:hover': { color: '#e3ebe4' } }}>{label}</Link>)}</Stack>
       </Box>)}
-      <Typography sx={{ width: '100%', mt: 2, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13 }}>© 2026 Little Joy. All Rights Reserved.</Typography>
+      <Typography sx={{ gridColumn: '1 / -1', mt: 0.5, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13, textAlign: { xs: 'center', sm: 'left' } }}>© 2026 Little Joy. All Rights Reserved.</Typography>
     </Box>
   );
 }

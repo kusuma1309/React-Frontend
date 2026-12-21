@@ -24,7 +24,7 @@ const theme = createTheme({
 const privacySections = [
   {
     title: 'Information you choose to provide',
-    body: 'The Contact page asks for your name, email address, and message, with phone and subject as optional fields. In this demonstration, submitting that form saves the entry in this browser’s local storage and shows a saved-in-this-browser message. It does not send the entry to a Little Joy server.',
+    body: 'The Contact page asks for your name, email address, and message, with a required Indian mobile number and an optional subject. In this demonstration, submitting that form saves the entry in this browser’s local storage and shows a saved-in-this-browser message. It does not send the entry to a Little Joy server.',
   },
   {
     title: 'Information stored on this device',

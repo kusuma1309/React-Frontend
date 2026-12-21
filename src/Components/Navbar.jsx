@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,AppBar,Box,Button,Card,CardContent,CardMedia,Container,CssBaseline,IconButton,InputBase,Link,Snackbar,Stack,ThemeProvider,Toolbar,Typography,createTheme,
 } from '@mui/material';
@@ -71,19 +71,26 @@ const ages = [
   { years: '6–8 YEARS', title: 'Big ideas, growing skills', description: 'Puzzles, projects and games to share', image: image(8763035, 900), alt: 'Children playing together' },
 ];
 
+const allProducts = [...new Map([...shopProducts, ...newProducts, ...bestProducts].map((product) => [product.name, product])).values()];
+
 const navItems = [
   ['Home', '/'], ['Shop All', '#shop'], ['Categories', '#categories'],
   ['New Arrivals', '#new-arrivals'], ['Offers', '#offers'],
   ['About Us', '/about'], ['Contact Us', '/contact'],
 ];
 
-function SiteHeader() {
-  const [query, setQuery] = useState('');
+function SiteHeader({ onSearchChange }) {
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const suggestions = query.trim() ? allProducts.filter((product) => `${product.name} ${product.category} ${product.badge || ''}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6) : [];
+  function chooseSearch(value) {
+    const params = new URLSearchParams({ search: value.trim() });
+    window.location.assign(`/?${params.toString()}#search-match`);
+  }
   function search(event) {
     event.preventDefault();
     if (!query.trim()) return;
-    const params = new URLSearchParams({ search: query.trim() });
-    window.location.href = `/?${params.toString()}`;
+    chooseSearch(query);
   }
 
   const actionSx = {
@@ -102,8 +109,11 @@ function SiteHeader() {
         <Container maxWidth="xl" disableGutters>
           <Toolbar sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '220px minmax(260px,1fr) auto' }, gap: { xs: 1.25, md: 2.5 }, px: { xs: 2, md: 4.5 }, py: { xs: 1.5, md: 1.875 } }}>
             <Link href="/" underline="none" sx={{ color: '#72533b', fontWeight: 900, fontSize: { xs: 27, md: 32 }, justifySelf: { xs: 'center', md: 'start' } }}>Little Joy</Link>
-            <Box component="form" role="search" onSubmit={search} sx={{ display: 'flex', gap: 1, width: '100%', maxWidth: 600, minWidth: 0, justifySelf: 'center', gridRow: { xs: 2, md: 'auto' }, gridColumn: { xs: 1, md: 2 } }}>
-              <InputBase value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for toys, games, puzzles..." inputProps={{ 'aria-label': 'Search toys, games, and puzzles' }} sx={{ flex: 1, minWidth: 0, height: 46, px: 1.5, border: '1px solid #cbdcd2', borderRadius: 2, bgcolor: '#fff', '& input': { p: 0, fontSize: 14 }, '&:focus-within': { borderColor: '#72533b', boxShadow: `0 0 0 2px ${alpha('#72533b', 0.14)}` } }} />
+            <Box component="form" role="search" onSubmit={search} sx={{ position: 'relative', display: 'flex', gap: 1, width: '100%', maxWidth: 600, minWidth: 0, justifySelf: 'center', gridRow: { xs: 2, md: 'auto' }, gridColumn: { xs: 1, md: 2 } }}>
+              <InputBase value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); onSearchChange?.(e.target.value); }} placeholder="Search for toys, games, puzzles..." inputProps={{ 'aria-label': 'Search toys, games, and puzzles', 'aria-expanded': searchOpen && suggestions.length > 0, 'aria-controls': 'toy-search-suggestions', role: 'combobox', autoComplete: 'off' }} sx={{ flex: 1, minWidth: 0, height: 46, px: 1.5, border: '1px solid #cbdcd2', borderRadius: 2, bgcolor: '#fff', '& input': { p: 0, fontSize: 14 }, '&:focus-within': { borderColor: '#72533b', boxShadow: `0 0 0 2px ${alpha('#72533b', 0.14)}` } }} />
+              {searchOpen && query.trim() && <Box id="toy-search-suggestions" role="listbox" sx={{ position: 'absolute', zIndex: 20, top: 'calc(100% + 6px)', left: 0, right: { xs: 52, sm: 78 }, maxHeight: 320, overflowY: 'auto', bgcolor: '#fffdf8', border: '1px solid #d9e2da', borderRadius: 2, boxShadow: '0 12px 28px #403a3320' }}>
+                {suggestions.length ? suggestions.map((product) => <Button key={product.name} role="option" onMouseDown={(event) => event.preventDefault()} onClick={() => chooseSearch(product.name)} sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', px: 1.5, py: 1, color: '#493728', textAlign: 'left', textTransform: 'none', borderRadius: 0, '&:hover': { bgcolor: '#e6ebdf' } }}><Box sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{product.name}</Box></Button>) : <Typography sx={{ px: 1.5, py: 1.25, color: '#59645e', fontSize: 14 }}>No related toys found.</Typography>}
+              </Box>}
               <Button type="submit" variant="contained" startIcon={<Search />} sx={{ minWidth: 0, px: 2, bgcolor: '#72533b', color: '#fffaf2', textTransform: 'none', '&:hover': { bgcolor: '#59412f' } }}><Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Search</Box></Button>
             </Box>
             <Stack component="nav" aria-label="Account links" direction="row" spacing={{ xs: 2, sm: 2.5 }} sx={{ justifyContent: { xs: 'center', md: 'flex-end' }, gridRow: { xs: 3, md: 'auto' }, gridColumn: { xs: 1, md: 3 } }}>
@@ -121,6 +131,21 @@ function SiteHeader() {
   );
 }
 
+function productMatchesSearch(product, query) {
+  if (!query) return false;
+  return `${product.name} ${product.category} ${product.badge || ''}`.toLowerCase().includes(query.toLowerCase());
+}
+
+function highlightedName(name, query) {
+  if (!query) return name;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return name.split(new RegExp(`(${escaped})`, 'ig')).map((part, index) =>
+    part.toLowerCase() === query.toLowerCase()
+      ? <Box component="span" key={`${part}-${index}`} sx={{ px: 0.25, borderRadius: 0.5, bgcolor: '#f4d982', color: '#403a33' }}>{part}</Box>
+      : part
+  );
+}
+
 function SectionHeading({ eyebrow, title, description, id }) {
   return (
     <Box sx={{ mb: 3, maxWidth: 760, mx: 'auto', textAlign: 'center' }}>
@@ -132,7 +157,7 @@ function SectionHeading({ eyebrow, title, description, id }) {
   );
 }
 
-function ProductSection({ id, title, description, eyebrow, products, onAdd, wishlist, onWishlist }) {
+function ProductSection({ id, title, description, eyebrow, products, onAdd, wishlist, onWishlist, searchTerm }) {
   return (
     <Box component="section" id={id} sx={styles.section}>
       <SectionHeading eyebrow={eyebrow} title={title} description={description} />
@@ -140,7 +165,7 @@ function ProductSection({ id, title, description, eyebrow, products, onAdd, wish
         {products.map((product) => {
           const saved = wishlist.some((item) => item.name === product.name);
           return (
-            <Card key={product.name} component="article" sx={styles.productCard}>
+            <Card key={product.name} component="article" sx={{ ...styles.productCard, ...(productMatchesSearch(product, searchTerm) ? { border: '2px solid #b78336', boxShadow: '0 0 0 3px #f4d98266' } : {}) }}>
               {product.badge && <Box sx={styles.badge}>{product.badge}</Box>}
               <IconButton aria-label={`${saved ? 'Remove' : 'Add'} ${product.name} ${saved ? 'from' : 'to'} wishlist`} aria-pressed={saved} onClick={() => onWishlist(product)} sx={styles.wishlistButton}>
                 {saved ? <Favorite /> : <FavoriteBorder />}
@@ -148,7 +173,7 @@ function ProductSection({ id, title, description, eyebrow, products, onAdd, wish
               <CardMedia component="img" image={product.image} alt={product.alt} sx={{ height: 220, objectFit: 'cover' }} />
               <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                 <Typography sx={styles.category}>{product.category}</Typography>
-                <Typography component="h3" sx={{ color: '#493728', fontSize: 18, fontWeight: 900, mb: 0.75 }}>{product.name}</Typography>
+                <Typography component="h3" sx={{ color: '#493728', fontSize: 18, fontWeight: 900, mb: 0.75 }}>{highlightedName(product.name, searchTerm)}</Typography>
                 <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 1.5 }}>
                   <Typography sx={{ color: '#403a33', fontSize: 17, fontWeight: 900 }}>₹{product.price.toLocaleString('en-IN')}</Typography>
                   {product.oldPrice && <Typography component="del" sx={{ color: '#766b5d', fontSize: 14 }}>₹{product.oldPrice.toLocaleString('en-IN')}</Typography>}
@@ -180,6 +205,21 @@ export default function LittleJoyHome() {
     try { return JSON.parse(localStorage.getItem('littleJoyWishlist') || '[]'); } catch { return []; }
   });
   const [notice, setNotice] = useState('');
+  const searchParams = new URLSearchParams(window.location.search);
+  const [searchTerm, setSearchTerm] = useState((searchParams.get('search') || '').trim().toLowerCase());
+  const matchingProducts = searchTerm ? allProducts.filter((product) => productMatchesSearch(product, searchTerm)) : shopProducts;
+  const visibleShopProducts = searchTerm ? allProducts : shopProducts;
+  const visibleNewProducts = newProducts;
+  const visibleBestProducts = bestProducts;
+
+  useEffect(() => {
+    if (!searchTerm || window.location.hash !== '#search-match') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('search-match')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
 
   function toggleWishlist(product) {
     const next = wishlist.some((item) => item.name === product.name)
@@ -208,7 +248,11 @@ export default function LittleJoyHome() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Box sx={{ minHeight: '100vh', bgcolor: '#f1f4ef', color: '#403a33', fontFamily: "'Nunito', Arial, sans-serif", '& img': { display: 'block', maxWidth: '100%' }, '& a': { color: 'inherit' } }}>
-        <SiteHeader />
+        <SiteHeader onSearchChange={(value) => {
+          const nextTerm = value.trim().toLowerCase();
+          setSearchTerm(nextTerm);
+          if (!nextTerm) window.history.replaceState({}, '', window.location.pathname);
+        }} />
         <Box component="main">
           <Box component="section" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,5fr) minmax(0,7fr)' }, alignItems: 'center', gap: { xs: 3, md: 5 }, maxWidth: 1400, mx: 'auto', px: { xs: 2, md: 5 }, py: { xs: 5, md: 8 } }}>
             <Box>
@@ -236,10 +280,12 @@ export default function LittleJoyHome() {
             </Container>
           </Box>
 
+          {searchTerm && <Box sx={{ maxWidth: 1320, mx: 'auto', px: { xs: 2, md: 5 }, pt: 3 }}><Alert severity="info">Search results for: {searchTerm}</Alert></Box>}
           <Box component="section" id="shop" sx={styles.section}>
             <SectionHeading title="Shop All Toys" description="Discover toys, games and puzzles for every little adventure." />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1, mt: { xs: -2, sm: -3 } }}><IconButton aria-label="Show more toys" onClick={() => scrollCarousel('shop-carousel')} sx={{ display: { xs: 'inline-flex', sm: 'none' }, bgcolor: '#fffdf8', border: '1px solid #d9e2da' }}>›</IconButton></Box>
-            <Box id="shop-carousel" sx={styles.productGrid}>{shopProducts.map((product) => <ProductCard key={product.name} product={product} wishlist={wishlist} onAdd={addToCart} onWishlist={toggleWishlist} />)}</Box>
+            <Box id="shop-carousel" sx={styles.productGrid}>{visibleShopProducts.map((product) => <ProductCard key={product.name} product={product} wishlist={wishlist} onAdd={addToCart} onWishlist={toggleWishlist} searchTerm={searchTerm} />)}</Box>
+            {searchTerm && <Typography role="status" sx={{ mt: 1.5, color: '#59645e', fontSize: 14 }}>{matchingProducts.length ? `${matchingProducts.length} matching product${matchingProducts.length === 1 ? '' : 's'} highlighted. Other toys are shown below.` : 'No related toys found. Other toys are shown below.'}</Typography>}
           </Box>
 
           <Box component="section" id="age-range" sx={{ ...styles.section, bgcolor: '#fffdf8', maxWidth: 'none' }}>
@@ -251,8 +297,8 @@ export default function LittleJoyHome() {
             </Container>
           </Box>
 
-          <ProductSection id="new-arrivals" eyebrow="JUST LANDED" title="Fresh reasons to play" description="New picks for curious hands and bright ideas." products={newProducts} onAdd={addToCart} wishlist={wishlist} onWishlist={toggleWishlist} />
-          <Box component="section" sx={{ bgcolor: '#fffdf8' }}><ProductSection id="best-sellers" eyebrow="FAMILY FAVOURITES" title="The ones kids come back to" description="Well-loved playtime staples for gifting, sharing and everyday fun." products={bestProducts} onAdd={addToCart} wishlist={wishlist} onWishlist={toggleWishlist} /></Box>
+          <ProductSection id="new-arrivals" eyebrow="JUST LANDED" title="Fresh reasons to play" description="New picks for curious hands and bright ideas." products={visibleNewProducts} onAdd={addToCart} wishlist={wishlist} onWishlist={toggleWishlist} searchTerm={searchTerm} />
+          <Box component="section" sx={{ bgcolor: '#fffdf8' }}><ProductSection id="best-sellers" eyebrow="FAMILY FAVOURITES" title="The ones kids come back to" description="Well-loved playtime staples for gifting, sharing and everyday fun." products={visibleBestProducts} onAdd={addToCart} wishlist={wishlist} onWishlist={toggleWishlist} searchTerm={searchTerm} /></Box>
 
           <Box component="section" id="offers" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, alignItems: 'center', gap: 4, px: { xs: 2, md: 5 }, py: { xs: 5, md: 8 }, maxWidth: 1400, mx: 'auto' }}>
             <Box><Typography sx={styles.eyebrow}>A LITTLE EXTRA JOY</Typography><Typography component="h2" sx={{ ...styles.h2, fontSize: { xs: 32, md: 44 } }}>Make their first order extra special</Typography><Typography sx={{ my: 2, color: '#59645e', lineHeight: 1.75 }}>Take 10% off your first purchase. Find something lovely for playtime and use the code at checkout.</Typography>
@@ -263,13 +309,13 @@ export default function LittleJoyHome() {
           </Box>
         </Box>
 
-        <Box component="footer" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 3, px: { xs: 2.5, md: 5 }, py: 5, bgcolor: '#514638', color: '#fffaf2' }}>
+        <Box component="footer" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))' }, alignItems: 'start', gap: { xs: 2.5, sm: 3 }, px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3.5, md: 5 }, bgcolor: '#514638', color: '#fffaf2' }}>
           {[
             { title: 'Quick Links', links: [['About Us', '/about'], ['Contact Us', '/contact']] },
             { title: 'Customer Support', links: [['FAQ', '/faq'], ['Terms & Conditions', '/terms'], ['Privacy Policy', '/privacy']] },
             { title: 'My Account', links: [['Login', '/login'], ['Sign Up', '/signup'], ['Forgot Password', '/forgot-password'], ['My Cart', '/cart']] },
-          ].map((group) => <Box component="section" key={group.title} sx={{ flex: '1 1 180px' }}><Typography component="h2" sx={{ mb: 1.5, color: '#fffaf2', fontSize: 18, fontWeight: 900 }}>{group.title}</Typography><Stack spacing={0.75}>{group.links.map(([label, href]) => <Link key={href} href={href} sx={{ color: '#fffaf2', '&:hover': { color: '#e3ebe4' } }}>{label}</Link>)}</Stack></Box>)}
-          <Typography sx={{ width: '100%', mt: 2, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13 }}>© 2026 Little Joy. All Rights Reserved.</Typography>
+          ].map((group) => <Box component="section" key={group.title} sx={{ minWidth: 0, '&:last-of-type': { gridColumn: { xs: '1 / -1', sm: 'auto' } } }}><Typography component="h2" sx={{ mb: 1.5, color: '#fffaf2', fontSize: 18, fontWeight: 900 }}>{group.title}</Typography><Stack spacing={0.75}>{group.links.map(([label, href]) => <Link key={href} href={href} sx={{ color: '#fffaf2', '&:hover': { color: '#e3ebe4' } }}>{label}</Link>)}</Stack></Box>)}
+          <Typography sx={{ gridColumn: '1 / -1', mt: 0.5, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13, textAlign: { xs: 'center', sm: 'left' } }}>© 2026 Little Joy. All Rights Reserved.</Typography>
         </Box>
         <Snackbar open={Boolean(notice)} autoHideDuration={2500} onClose={() => setNotice('')} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}><Alert severity="success" variant="filled" onClose={() => setNotice('')}>{notice}</Alert></Snackbar>
       </Box>
@@ -277,15 +323,15 @@ export default function LittleJoyHome() {
   );
 }
 
-function ProductCard({ product, wishlist, onAdd, onWishlist }) {
+function ProductCard({ product, wishlist, onAdd, onWishlist, searchTerm }) {
   const saved = wishlist.some((item) => item.name === product.name);
   return (
-    <Card component="article" sx={styles.productCard}>
+    <Card id={productMatchesSearch(product, searchTerm) ? 'search-match' : undefined} component="article" sx={{ ...styles.productCard, ...(productMatchesSearch(product, searchTerm) ? { border: '2px solid #b78336', boxShadow: '0 0 0 3px #f4d98266' } : {}) }}>
       {product.badge && <Box sx={styles.badge}>{product.badge}</Box>}
       <IconButton aria-label={`${saved ? 'Remove' : 'Add'} ${product.name} ${saved ? 'from' : 'to'} wishlist`} aria-pressed={saved} onClick={() => onWishlist(product)} sx={styles.wishlistButton}>{saved ? <Favorite /> : <FavoriteBorder />}</IconButton>
       <CardMedia component="img" image={product.image} alt={product.alt} sx={{ height: 220, objectFit: 'cover' }} />
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Typography sx={styles.category}>{product.category}</Typography><Typography component="h3" sx={{ color: '#493728', fontSize: 18, fontWeight: 900, mb: 0.75 }}>{product.name}</Typography>
+        <Typography sx={styles.category}>{product.category}</Typography><Typography component="h3" sx={{ color: '#493728', fontSize: 18, fontWeight: 900, mb: 0.75 }}>{highlightedName(product.name, searchTerm)}</Typography>
         <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 1.5 }}><Typography sx={{ fontSize: 17, fontWeight: 900 }}>₹{product.price.toLocaleString('en-IN')}</Typography>{product.oldPrice && <Typography component="del" sx={{ color: '#766b5d', fontSize: 14 }}>₹{product.oldPrice.toLocaleString('en-IN')}</Typography>}</Stack>
         <Button fullWidth variant="contained" onClick={() => onAdd(product)} sx={styles.primaryButton}>Add to cart</Button>
       </CardContent>

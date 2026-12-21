@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { EMAIL_FORMAT_MESSAGE, isValidEmail } from '../utils/validation';
 import {
   Alert, AppBar, Box, Button, Card, CardContent, Container, CssBaseline,
-  InputBase, Link, Snackbar, Stack, TextField, ThemeProvider, Toolbar,
+  InputAdornment, InputBase, Link, Snackbar, Stack, TextField, ThemeProvider, Toolbar,
   Typography, createTheme,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -51,15 +52,23 @@ export default function Contact() {
     if (!nextValues.name.trim()) nextErrors.name = 'Please complete this required field.';
     else if (!/^[\p{L}][\p{L} .'-]{0,49}$/u.test(nextValues.name.trim())) nextErrors.name = 'Use 1-50 letters only. Spaces, apostrophes, and hyphens are allowed; numbers are not.';
     if (!nextValues.email.trim()) nextErrors.email = 'Please complete this required field.';
-    else if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(nextValues.email.trim())) nextErrors.email = 'Enter a valid email address.';
-    if (nextValues.phone && !/^\d{10}$/.test(nextValues.phone)) nextErrors.phone = 'Enter exactly 10 digits, with no spaces or country code.';
+    else if (!isValidEmail(nextValues.email)) nextErrors.email = EMAIL_FORMAT_MESSAGE;
+    if (!nextValues.phone) nextErrors.phone = 'Please enter your Indian mobile number.';
+    else if (!/^[6-9]\d{9}$/.test(nextValues.phone)) nextErrors.phone = 'The phone number is invalid.';
     if (!nextValues.message.trim()) nextErrors.message = 'Please complete this required field.';
     return nextErrors;
   }
 
   function handleChange(event) {
     const { name, value } = event.target;
-    const nextValues = { ...values, [name]: name === 'phone' ? value.slice(0, 10) : value };
+    let phoneValue = value;
+    if (name === 'phone') {
+      phoneValue = phoneValue.trim().replace(/[\s()-]/g, '');
+      if (/^(?:\+91|0091)/.test(phoneValue)) phoneValue = phoneValue.replace(/^(?:\+91|0091)/, '');
+      else if (/^91\d{10}$/.test(phoneValue)) phoneValue = phoneValue.slice(2);
+      phoneValue = phoneValue.replace(/\D/g, '').slice(0, 10);
+    }
+    const nextValues = { ...values, [name]: name === 'phone' ? phoneValue : value };
     setValues(nextValues);
     if (submitted) setErrors(validate(nextValues));
   }
@@ -75,7 +84,7 @@ export default function Contact() {
       form: 'contact-form',
       page: '/contact',
       submittedAt: new Date().toISOString(),
-      fields: values,
+      fields: { ...values, phone: `+91${values.phone}` },
     };
     try {
       const previous = JSON.parse(localStorage.getItem('littleJoyFormSubmissions') || '[]');
@@ -96,8 +105,8 @@ export default function Contact() {
         <Box component="section" sx={{ my: { xs: 2, md: 2.75 }, p: { xs: 3, md: 5 }, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '.9fr 1.1fr' }, alignItems: 'center', gap: { xs: 2.5, md: 5 }, minHeight: { md: 410 }, border: '1px solid #d9e2da', borderRadius: '18px', background: 'linear-gradient(120deg,#edf1eb,#fffdf8 55%,#e3ebe4)' }}>
           <Box>
             <Typography sx={eyebrow}>HERE WHEN YOU NEED US</Typography>
-            <Typography component="h1" sx={heading}>Let’s make your Little Joy experience lovely.</Typography>
-            <Typography sx={bodyCopy}>Questions about choosing a toy, placing an order or finding the right gift? Send our team a note. We’ll be happy to help you find the next little thing that brings a smile.</Typography>
+            <Typography component="h1" sx={heading}>Letâ€™s make your Little Joy experience lovely.</Typography>
+            <Typography sx={bodyCopy}>Questions about choosing a toy, placing an order or finding the right gift? Send our team a note. Weâ€™ll be happy to help you find the next little thing that brings a smile.</Typography>
           </Box>
           <Box component="img" src="https://images.pexels.com/photos/4814869/pexels-photo-4814869.jpeg?auto=compress&cs=tinysrgb&w=1400" alt="Father and daughter enjoying playtime together at home" sx={{ width: '100%', height: { xs: 260, md: 340 }, objectFit: 'cover', borderRadius: '16px' }} />
         </Box>
@@ -117,7 +126,7 @@ export default function Contact() {
 
         <Box component="section" sx={section}>
           <Typography component="h2" sx={heading}>Our Store Area</Typography>
-          <Typography sx={bodyCopy}>We’re building our little corner of the web from Kadiri, Andhra Pradesh.</Typography>
+          <Typography sx={bodyCopy}>Weâ€™re building our little corner of the web from Kadiri, Andhra Pradesh.</Typography>
           <Box component="iframe" title="Map showing Kadiri, Andhra Pradesh" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d61906.16088994294!2d78.15396774999999!3d14.12815405!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bb3cef4f144ae5d%3A0x358dec2a622ff177!2sKadiri%2C%20Andhra%20Pradesh!5e0!3m2!1sen!2sin!4v1797310352665!5m2!1sen!2sin" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" sx={{ display: 'block', width: '100%', height: { xs: 300, md: 370 }, mt: 2, border: 0, borderRadius: '14px' }} />
         </Box>
 
@@ -127,7 +136,7 @@ export default function Contact() {
           <Box component="form" id="contact-form" noValidate onSubmit={handleSubmit} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: '8px 22px', maxWidth: 900, mx: 'auto', mt: 3 }}>
             <Field label="Full Name" name="name" placeholder="Enter your full name" value={values.name} onChange={handleChange} error={errors.name} required />
             <Field label="Email Address" name="email" type="email" placeholder="Enter your email address" value={values.email} onChange={handleChange} error={errors.email} required />
-            <Field label="Phone Number" name="phone" placeholder="Enter your phone number" value={values.phone} onChange={handleChange} error={errors.phone} inputProps={{ inputMode: 'numeric', maxLength: 10 }} />
+            <Field label="Indian Mobile Number" name="phone" placeholder="10-digit mobile number" value={values.phone} onChange={handleChange} error={errors.phone} required prefix="+91" inputProps={{ inputMode: 'numeric', maxLength: 10, pattern: '[6-9][0-9]{9}' }} />
             <Field label="Subject" name="subject" placeholder="Enter the subject" value={values.subject} onChange={handleChange} />
             <Field label="Your Message" name="message" placeholder="Write your message here..." value={values.message} onChange={handleChange} error={errors.message} required multiline minRows={5} fullRow />
             <Button type="submit" variant="contained" sx={{ gridColumn: { xs: 1, md: '1 / -1' }, justifySelf: { xs: 'stretch', md: 'center' }, minWidth: { md: 200 }, mt: 1, px: 2.5, py: 1.2, bgcolor: '#72533b', color: '#fffaf2', fontWeight: 900, textTransform: 'none', '&:hover': { bgcolor: '#59412f' } }}>Send Message</Button>
@@ -146,11 +155,11 @@ export default function Contact() {
   );
 }
 
-function Field({ label, name, type = 'text', placeholder, value, onChange, error, required = false, fullRow = false, ...props }) {
+function Field({ label, name, type = 'text', placeholder, value, onChange, error, required = false, fullRow = false, prefix, ...props }) {
   return (
     <Box sx={{ gridColumn: fullRow ? { xs: '1', md: '1 / -1' } : 'auto' }}>
       <Typography component="label" htmlFor={name} sx={{ display: 'block', mb: 0.75, color: '#493728', fontWeight: 800 }}>{label}:</Typography>
-      <TextField id={name} name={name} type={type} placeholder={placeholder} value={value} onChange={onChange} required={required} error={Boolean(error)} helperText={error || ' '} fullWidth variant="outlined" multiline={props.multiline} minRows={props.minRows} inputProps={props.inputProps} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#fff', '& fieldset': { borderColor: '#cbdcd2' }, '&.Mui-focused fieldset': { borderColor: '#72533b' } }, '& .MuiFormHelperText-root': { minHeight: 20, mx: 0 } }} />
+      <TextField id={name} name={name} type={type} placeholder={placeholder} value={value} onChange={onChange} required={required} error={Boolean(error)} helperText={error || ' '} fullWidth variant="outlined" multiline={props.multiline} minRows={props.minRows} inputProps={props.inputProps} InputProps={prefix ? { startAdornment: <InputAdornment position="start">{prefix}</InputAdornment> } : undefined} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#fff', '& fieldset': { borderColor: '#cbdcd2' }, '&.Mui-focused fieldset': { borderColor: '#72533b' } }, '& .MuiFormHelperText-root': { minHeight: 20, mx: 0 } }} />
     </Box>
   );
 }

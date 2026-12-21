@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EMAIL_FORMAT_MESSAGE, isValidEmail } from '../utils/validation';
 import {
   AppBar, Box, Button, Checkbox, Container, CssBaseline, FormControlLabel,
   InputBase, Link, Stack, TextField, ThemeProvider, Toolbar, Typography,
@@ -51,9 +52,9 @@ export default function Signup() {
       setMessage('Enter a valid name using letters, spaces, apostrophes, or hyphens.');
       return;
     }
-    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(values.email.trim())) {
+    if (!isValidEmail(values.email)) {
       setError(true);
-      setMessage('Enter a valid email address.');
+      setMessage(EMAIL_FORMAT_MESSAGE);
       return;
     }
     if (values.password.length < 8) {
@@ -153,12 +154,12 @@ function SiteFooter() {
     { title: 'My Account', links: [['Login', '/login'], ['Sign Up', '/signup'], ['Forgot Password', '/forgot-password'], ['My Cart', '/cart']] },
   ];
   return (
-    <Box component="footer" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 3, px: { xs: 2.5, md: 5 }, py: 5, bgcolor: '#514638', color: '#fffaf2' }}>
-      {groups.map((group) => <Box component="section" key={group.title} sx={{ flex: '1 1 180px' }}>
+    <Box component="footer" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))' }, alignItems: 'start', gap: { xs: 2.5, sm: 3 }, px: { xs: 2, sm: 3, md: 5 }, py: { xs: 3.5, md: 5 }, bgcolor: '#514638', color: '#fffaf2' }}>
+      {groups.map((group) => <Box component="section" key={group.title} sx={{ minWidth: 0, '&:last-of-type': { gridColumn: { xs: '1 / -1', sm: 'auto' } } }}>
         <Typography component="h2" sx={{ mb: 1.5, color: '#fffaf2', fontSize: 18, fontWeight: 900 }}>{group.title}</Typography>
         <Stack spacing={0.75}>{group.links.map(([label, href]) => <Link key={href} href={href} sx={{ color: '#fffaf2', '&:hover': { color: '#e3ebe4' } }}>{label}</Link>)}</Stack>
       </Box>)}
-      <Typography sx={{ width: '100%', mt: 2, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13 }}>© 2026 Little Joy. All Rights Reserved.</Typography>
+      <Typography sx={{ gridColumn: '1 / -1', mt: 0.5, pt: 2, borderTop: '1px solid #ffffff35', color: '#fffaf2', fontSize: 13, textAlign: { xs: 'center', sm: 'left' } }}>© 2026 Little Joy. All Rights Reserved.</Typography>
     </Box>
   );
 }
